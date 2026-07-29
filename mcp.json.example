@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "spokes": {
+      "command": "npx",
+      "args": ["tsx", "D:/Project/Spokes/src/index.ts"]
+    }
+  }
+}

@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spokes</title>
+    <link rel="stylesheet" href="/styles.css?v=12" />
+  </head>
+  <body>
+    <div class="glow glow--one" aria-hidden="true"></div>
+    <div class="glow glow--two" aria-hidden="true"></div>
+
+    <header class="top">
+      <div class="identity">
+        <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="20" />
+          <circle cx="24" cy="24" r="5" class="mark__hub" />
+          <g class="mark__spokes">
+            <line x1="24" y1="24" x2="24" y2="4" />
+            <line x1="24" y1="24" x2="41" y2="14" />
+            <line x1="24" y1="24" x2="41" y2="34" />
+            <line x1="24" y1="24" x2="24" y2="44" />
+            <line x1="24" y1="24" x2="7" y2="34" />
+            <line x1="24" y1="24" x2="7" y2="14" />
+          </g>
+        </svg>
+        <div>
+          <h1 class="brand">Spokes</h1>
+          <p class="tagline">Local memory of your GitHub repos for Cursor</p>
+        </div>
+      </div>
+
+      <div class="status" id="status">
+        <span class="pill" id="pill-github">Loading…</span>
+        <span class="pill" id="pill-repos"></span>
+        <span class="pill" id="pill-indexed"></span>
+        <span class="pill" id="pill-mode"></span>
+      </div>
+    </header>
+
+    <nav class="tabs" id="tabs">
+      <button class="tab is-active" type="button" data-view="connection">Connection</button>
+      <button class="tab" type="button" data-view="repositories">Repositories</button>
+      <button class="tab" type="button" data-view="flow">Reuse flow</button>
+    </nav>
+
+    <main>
+      <!-- Connection -->
+      <section class="view is-active" data-view="connection">
+        <div class="grid">
+          <section class="panel">
+            <div class="panel__head">
+              <h2>GitHub access</h2>
+              <span class="badge" id="github-badge">not connected</span>
+            </div>
+            <p class="hint">
+              Sign in to GitHub and allow Spokes to read your repositories. You never need to paste
+              an access token.
+            </p>
+
+            <div id="oauth-setup" class="stack setup" hidden>
+              <p class="meta">
+                First-time developer setup: enter the public Client ID of the Spokes GitHub OAuth
+                App (Device Flow must be enabled).
+              </p>
+              <input id="client-id" type="text" placeholder="OAuth App Client ID" autocomplete="off" />
+              <button id="save-client-id" type="button" class="secondary">Save Client ID</button>
+            </div>
+
+            <div class="row">
+              <button id="connect-github" type="button">Connect GitHub</button>
+              <button id="disconnect-github" type="button" class="ghost" hidden>Disconnect</button>
+            </div>
+
+            <div id="device-login" class="device" hidden>
+              <p class="step-label">Step 1 — copy this code</p>
+              <p class="device-code"><strong id="user-code"></strong></p>
+              <div class="row">
+                <button id="copy-code" type="button" class="secondary">Copy code</button>
+                <a id="verification-link" class="button-link" target="_blank" rel="noreferrer">
+                  Step 2 — open GitHub and paste it
+                </a>
+              </div>
+              <p id="device-status" class="meta waiting">Waiting for you to approve Spokes on GitHub…</p>
+            </div>
+
+            <p id="github-meta" class="meta"></p>
+          </section>
+
+          <section class="panel">
+            <div class="panel__head">
+              <h2>Sync</h2>
+              <span class="badge" id="sync-badge">idle</span>
+            </div>
+            <p class="hint">
+              Spokes keeps short repo cards in memory. Full code is fetched from GitHub only when the
+              agent asks for it.
+            </p>
+            <div class="row">
+              <label>
+                Mode
+                <select id="sync-mode">
+                  <option value="on_start">On Cursor/Spokes start</option>
+                  <option value="manual">Manual only</option>
+                  <option value="hourly">Hourly while running</option>
+                </select>
+              </label>
+              <button id="save-settings" type="button" class="ghost">Save mode</button>
+              <button id="sync-now" type="button">Sync now</button>
+            </div>
+            <pre id="sync-log" class="log">Idle.</pre>
+          </section>
+        </div>
+      </section>
+
+      <!-- Repositories -->
+      <section class="view" data-view="repositories">
+        <div class="grid">
+          <section class="panel wide">
+            <div class="panel__head">
+              <h2>Repositories</h2>
+              <span class="badge" id="repos-badge">0</span>
+            </div>
+            <p class="hint">
+              Turn off repos Spokes should ignore. Cards are brief maps — full code is fetched on
+              demand.
+            </p>
+            <input id="repo-filter" type="text" placeholder="Filter by name, tag or summary…" autocomplete="off" />
+            <div id="repos" class="repos repos--grid"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- Reuse flow -->
+      <section class="view" data-view="flow">
+        <div class="grid">
+          <section class="panel wide">
+            <div class="panel__head">
+              <div class="live-title">
+                <h2>Reuse flow</h2>
+                <span class="live-status live-status--connecting" id="live-status">
+                  <span class="live-status__dot"></span>
+                  <span id="live-status-label">Connecting</span>
+                </span>
+              </div>
+              <span class="badge" id="tasks-badge">0</span>
+            </div>
+            <p class="hint">
+              What the agent took from your repositories for a task, and what ended up in the active
+              project. Every action is shown — click any node to inspect it.
+            </p>
+            <div class="row">
+              <label>
+                Task
+                <select id="task-select"></select>
+              </label>
+              <button id="live-toggle" type="button" class="secondary">Pause live</button>
+              <button id="toggle-journal" type="button" class="ghost">Show raw journal</button>
+            </div>
+            <div class="activity">
+              <div class="activity__head">
+                <span>Latest actions</span>
+                <span id="last-event-time">Waiting for activity…</span>
+              </div>
+              <div id="recent-actions" class="activity__list"></div>
+            </div>
+            <div id="flow" class="flow"></div>
+            <div id="journal" class="tasks" hidden></div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <div id="step-overlay" class="step-overlay" hidden>
+      <aside class="step-drawer" role="dialog" aria-modal="true" aria-labelledby="step-title">
+        <header class="step-drawer__head">
+          <div>
+            <span class="step-drawer__eyebrow" id="step-number">Action</span>
+            <h2 id="step-title">Action details</h2>
+          </div>
+          <button id="close-step" type="button" class="icon-button" aria-label="Close details">×</button>
+        </header>
+
+        <div class="step-drawer__body">
+          <section class="detail-section">
+            <h3>What happened</h3>
+            <p id="step-detail" class="detail-copy"></p>
+            <time id="step-time" class="meta"></time>
+          </section>
+
+          <div class="transfer">
+            <section class="location-card location-card--source">
+              <span class="location-card__label">From</span>
+              <strong id="source-repo">—</strong>
+              <code id="source-path">—</code>
+              <span id="source-lines" class="meta"></span>
+            </section>
+            <span class="transfer__arrow">→</span>
+            <section class="location-card location-card--target">
+              <span class="location-card__label">To</span>
+              <strong>Active project</strong>
+              <code id="target-path">Not recorded</code>
+              <span id="target-lines" class="meta"></span>
+            </section>
+          </div>
+
+          <section class="detail-section" id="source-code-section" hidden>
+            <div class="detail-section__head">
+              <h3>Source code</h3>
+              <span id="source-code-range" class="badge"></span>
+            </div>
+            <pre id="source-code" class="source-code"></pre>
+          </section>
+
+          <section class="detail-section">
+            <h3>Raw event</h3>
+            <pre id="step-raw" class="log"></pre>
+          </section>
+        </div>
+      </aside>
+    </div>
+
+    <script src="/app.js?v=11"></script>
+  </body>
+</html>
