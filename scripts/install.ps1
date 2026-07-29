@@ -215,19 +215,23 @@ function Merge-McpConfig([string]$Dir) {
   $mcpPath = Join-Path $cursorDir "mcp.json"
   New-Item -ItemType Directory -Force -Path $cursorDir | Out-Null
 
+  # Cursor does not reliably apply "cwd", so every path must be absolute.
+  $dirPosix = ($Dir -replace "\\", "/")
+  $entryPoint = "$dirPosix/src/index.ts"
+
   $tsxCli = Get-TsxCli $Dir
   if ($tsxCli) {
     $entry = [ordered]@{
       command = "node"
-      args    = @(($tsxCli -replace "\\", "/"), "src/index.ts")
-      cwd     = ($Dir -replace "\\", "/")
+      args    = @(($tsxCli -replace "\\", "/"), $entryPoint)
+      cwd     = $dirPosix
     }
   } else {
     Write-Warn "tsx not found under node_modules - falling back to npx"
     $entry = [ordered]@{
       command = "npx"
-      args    = @("tsx", "src/index.ts")
-      cwd     = ($Dir -replace "\\", "/")
+      args    = @("tsx", $entryPoint)
+      cwd     = $dirPosix
     }
   }
 

@@ -185,6 +185,19 @@ All local state lives in `~/.spokes/`:
 
 ## 🩺 Troubleshooting
 
+**Cursor shows `Cannot find module '...\src\index.ts'` for the spokes MCP.** Cursor does
+not reliably apply the `cwd` field, so the entry script must be an **absolute** path in
+`~/.cursor/mcp.json`:
+
+```json
+"args": [
+  "C:/path/to/Spokes/node_modules/tsx/dist/cli.mjs",
+  "C:/path/to/Spokes/src/index.ts"
+]
+```
+
+Re-running the installer fixes this automatically.
+
 **UI reports an unknown endpoint or a non-JSON response.** An older Spokes process is
 serving the port. On Windows two processes can bind the same loopback port, so Spokes
 verifies ownership after binding and retires the older instance on startup. Restart Spokes
