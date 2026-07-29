@@ -1,8 +1,12 @@
 {
   "mcpServers": {
     "spokes": {
-      "command": "npx",
-      "args": ["tsx", "D:/Project/Spokes/src/index.ts"]
+      "command": "node",
+      "args": [
+        "C:/Users/YOU/AppData/Local/Spokes/node_modules/tsx/dist/cli.mjs",
+        "src/index.ts"
+      ],
+      "cwd": "C:/Users/YOU/AppData/Local/Spokes"
     }
   }
 }

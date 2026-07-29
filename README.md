@@ -1,134 +1,209 @@
-# Spokes
+<div align="center">
 
-Local **MCP + skill** memory of your GitHub repositories for Cursor.
+<img src="assets/banner.png" alt="Spokes — reuse your own code" width="100%" />
 
-Instead of reinventing the wheel, the agent checks your owned repos first, pulls the useful “spokes,” and adapts them into the active project. If nothing fits, it codes as usual.
+<h1>Spokes</h1>
 
-## What you get
+<b>Local MCP memory of your GitHub repositories for Cursor.</b><br/>
+<sub>Your agent reuses code you already wrote instead of reinventing the wheel.</sub>
 
-- Brief memory cards per repo (summary, tags, tree overview, entry points)
-- On-demand file/tree access via GitHub API (full code is not dumped into the index)
-- Task journal: step-by-step what was searched/taken and from where
-- Local web UI at `http://127.0.0.1:3847` with three tabs:
-  - **Connection** — GitHub login and sync settings
-  - **Repositories** — searchable list with a per-repo toggle
-  - **Reuse flow** — a live diagram of task → repository → code taken → logic → result
-    - receives new agent steps over SSE without page reloads
-    - follows the most recently active task by default
-    - highlights and animates the latest node/edge
-    - shows the six latest actions and supports pausing auto-follow
-    - renders every journal action as a sequential node (no chain-length limit)
-    - opens a drill-down drawer for each node with source repo/file/lines, target file/lines,
-      explanation, raw event, and the exact source snippet fetched from GitHub
+<br/><br/>
 
-## Requirements
+<a href="#-quick-start"><img src="https://img.shields.io/badge/Quick%20Start-3DB8A8?style=for-the-badge&logoColor=white" alt="Quick Start" /></a>
+&nbsp;
+<a href="#-how-it-works"><img src="https://img.shields.io/badge/How%20it%20works-152024?style=for-the-badge" alt="How it works" /></a>
+&nbsp;
+<a href="#-mcp-tools"><img src="https://img.shields.io/badge/MCP%20Tools-152024?style=for-the-badge" alt="MCP Tools" /></a>
 
-- Node.js 20+
-- GitHub Personal Access Token with access to your repositories
-- Cursor with MCP enabled
+<br/>
 
-## Install
+![Platform](https://img.shields.io/badge/platform-Windows-0B1214?style=flat-square)
+![Node](https://img.shields.io/badge/node-%E2%89%A520-3DB8A8?style=flat-square)
+![Runtime](https://img.shields.io/badge/MCP-Cursor-2A9D8F?style=flat-square)
+![Auth](https://img.shields.io/badge/auth-GitHub%20OAuth-152024?style=flat-square)
+![License](https://img.shields.io/badge/license-MIT-0B1214?style=flat-square)
+
+</div>
+
+---
+
+## 💡 Why Spokes
+
+AI agents love to reinvent things you already built. You have working auth, a music
+catalog, a UI kit, a bot — scattered across your GitHub repos — but the agent writes it
+all again from scratch, slightly differently, every time.
+
+**Spokes gives the agent a memory of *your* repositories.** Before writing new code, it
+checks what you already have, pulls the useful *spokes*, and adapts them into the current
+project. If nothing fits, it codes as usual.
+
+> Think of each of your repos as a spoke. Spokes brings the right ones into the hub — your
+> active project.
+
+## ✨ Features
+
+- 🧠 **Repo memory cards** — short summary, tags, tree overview, and entry points per repo
+- 🔍 **On-demand code access** — files & trees fetched from GitHub only when needed (no giant index dump)
+- 🧾 **Reuse journal** — every search and every piece taken is logged: what, from where, and why
+- 🌊 **Live Reuse flow UI** — a real-time diagram of `task → repo → code taken → logic → result`
+- 🔒 **Local-first** — runs on your machine; token stays in local SQLite
+- 🔑 **GitHub OAuth (Device Flow)** — no personal access token juggling for everyday use
+
+## 🚀 Quick Start
+
+> Cursor has no public API to auto-register an MCP from an `.exe`, so Spokes ships an
+> installer that writes the config for you and copies the skill.
+
+### Option A — one command
+
+```powershell
+irm https://raw.githubusercontent.com/Dente22/Spokes/main/scripts/install.ps1 | iex
+```
+
+### Option B — double-click
+
+1. Download or clone this repo
+2. Run **`install.bat`**
+3. Fully restart Cursor
+4. Open **[http://127.0.0.1:3847](http://127.0.0.1:3847)** → **Connect GitHub**
+
+The installer will:
+
+- 📦 place Spokes in `%LOCALAPPDATA%\Spokes` (or reuse the folder you cloned)
+- ⬇️ run `npm install`
+- 🧩 merge a `"spokes"` entry into `%USERPROFILE%\.cursor\mcp.json` (your other MCPs are kept)
+- 🎯 copy the skill to `%USERPROFILE%\.cursor\skills\spokes\`
+
+Uninstall anytime with **`uninstall.bat`** (or `scripts\uninstall.ps1 -RemoveFiles`).
+
+## 🧭 How it works
+
+```
+                ┌──────────────────────────────────────────────┐
+   You ask ───▶ │  Cursor agent  +  Spokes skill               │
+                └───────────────┬──────────────────────────────┘
+                                │ search_repos / get_file / log_step
+                                ▼
+                ┌──────────────────────────────────────────────┐
+                │  Spokes MCP (local)                          │
+                │   • repo memory cards (SQLite)               │
+                │   • GitHub API on demand                     │
+                │   • task journal                             │
+                └───────────────┬──────────────────────────────┘
+                                │ SSE
+                                ▼
+                     http://127.0.0.1:3847  ── Reuse flow UI
+```
+
+1. The skill tells the agent to consult Spokes **before** writing non-trivial code.
+2. `search_repos` finds candidate repos; `list_tree` / `get_file` pull only what's needed.
+3. Each reuse is recorded with `log_step` (source repo/path/lines → target file/lines + why).
+4. The **Reuse flow** tab renders the whole chain live, node by node, with a drill-down
+   drawer showing the exact source snippet fetched from GitHub.
+
+## 🖥️ Web UI
+
+Open **[http://127.0.0.1:3847](http://127.0.0.1:3847)** (starts automatically with the MCP):
+
+| Tab | What it does |
+|-----|--------------|
+| **Connection** | GitHub login (OAuth Device Flow) and sync settings |
+| **Repositories** | Searchable list of your repos with a per-repo enable toggle |
+| **Reuse flow** | Live `task → repo → code → logic → result` diagram over SSE |
+
+The Reuse flow follows the most recently active task, animates the latest node, renders
+every journal action as a sequential node (no chain-length limit), and opens a drawer per
+node with source repo/file/lines, target file/lines, explanation, and the raw event.
+
+## 🧰 MCP tools
+
+| Tool | Purpose |
+|------|---------|
+| `list_repos` | List known repo cards |
+| `search_repos` | Find candidate repos for a task |
+| `get_repo_card` | Full brief card for one repo |
+| `list_tree` | Browse repo paths |
+| `get_file` | Read a file or line range |
+| `search_in_repo` | GitHub code search within one repo |
+| `start_task` | Open an audit task |
+| `log_step` | Record a reuse step |
+| `get_task_journal` | Read task steps |
+
+## ⚙️ Requirements
+
+- Windows + **Node.js 20+**
+- **Cursor** with MCP enabled
+- A **GitHub account** (OAuth Device Flow — no PAT needed for day-to-day use)
+
+## 🔧 Manual install
 
 ```bash
-cd D:\Project\Spokes
+git clone https://github.com/Dente22/Spokes.git
+cd Spokes
 npm install
 ```
 
-### 1. Register MCP in Cursor
+Then merge `mcp.json.example` into `~/.cursor/mcp.json` (adjust `cwd`/paths to your install
+folder) and copy `skill/SKILL.md` to `~/.cursor/skills/spokes/`. Restart Cursor, open the
+UI, and connect GitHub.
 
-Add to your Cursor MCP settings (`~/.cursor/mcp.json` or Cursor Settings → MCP):
+<details>
+<summary><b>GitHub OAuth App setup (for distribution)</b></summary>
 
-```json
-{
-  "mcpServers": {
-    "spokes": {
-      "command": "npx",
-      "args": ["tsx", "D:/Project/Spokes/src/index.ts"]
-    }
-  }
-}
-```
+<br/>
 
-When Cursor starts Spokes, it also starts the local web UI.
-
-### 2. Install the skill (global)
-
-Copy the skill into your personal skills folder:
-
-```powershell
-New-Item -ItemType Directory -Force "$env:USERPROFILE\.cursor\skills\spokes" | Out-Null
-Copy-Item "D:\Project\Spokes\skill\SKILL.md" "$env:USERPROFILE\.cursor\skills\spokes\SKILL.md" -Force
-```
-
-### 3. Configure
-
-1. Open Cursor (so Spokes MCP starts)
-2. Open [http://127.0.0.1:3847](http://127.0.0.1:3847)
-3. Click **Connect GitHub**, sign in, and approve Spokes
-4. Repositories sync automatically after connection
-
-### GitHub OAuth App setup
-
-Spokes uses GitHub's Device Flow. Before distributing it, register a GitHub OAuth App,
-enable **Device Flow**, and bundle its public Client ID:
+Spokes uses GitHub's Device Flow. To distribute your own build, register a GitHub OAuth
+App, enable **Device Flow**, and bundle its public Client ID:
 
 ```powershell
 $env:SPOKES_GITHUB_CLIENT_ID = "your_client_id"
 ```
 
-For local development, the Client ID can also be entered once in the web UI.
-An OAuth Client ID is public; do not embed a client secret in this local application.
+For local development the Client ID can also be entered once in the web UI. An OAuth
+Client ID is public — **never** embed a client secret in this local application.
 
-Web-only (without MCP stdio), for setup/debug:
+</details>
 
-```bash
-npm run dev:web
-```
+## 🔁 Sync modes
 
-## MCP tools
+- **On start** (default) — refresh when Spokes/Cursor starts
+- **Manual** — only when you click Sync
+- **Hourly** — while the process is running
 
-| Tool | Purpose |
-|------|---------|
-| `list_repos` | List known repo cards |
-| `search_repos` | Find candidates for a task |
-| `get_repo_card` | Full brief card |
-| `list_tree` | Browse repo paths |
-| `get_file` | Read file / line range |
-| `search_in_repo` | GitHub code search in one repo |
-| `start_task` | Open audit task |
-| `log_step` | Record reuse step |
-| `get_task_journal` | Read task steps |
+## 🔐 Privacy
 
-## Troubleshooting
+- Runs only on your machine
+- Token stored locally in SQLite under `~/.spokes`
+- Code is fetched from GitHub on demand; cards keep only short navigation memory
 
-**The UI reports an unknown endpoint or a non-JSON response.** An older Spokes process is
-serving the port. On Windows two processes can bind the same loopback port, so Spokes verifies
-ownership after binding and retires an older instance on startup. Restart Spokes in Cursor
-(Settings → MCP) and reload the page.
-
-## Data location
+## 🗂️ Data location
 
 All local state lives in `~/.spokes/`:
 
 - `spokes.db` — cards, settings, task journal
 - `cache/` — reserved for future file cache
 
-## Sync modes
+## 🩺 Troubleshooting
 
-- **On start** (default) — refresh when Spokes/Cursor starts
-- **Manual** — only when you click Sync
-- **Hourly** — while the process is running
+**UI reports an unknown endpoint or a non-JSON response.** An older Spokes process is
+serving the port. On Windows two processes can bind the same loopback port, so Spokes
+verifies ownership after binding and retires the older instance on startup. Restart Spokes
+in Cursor (Settings → MCP) and reload the page.
 
-## Privacy
-
-- Runs only on your machine
-- Token stored locally in SQLite under `~/.spokes`
-- Code is fetched from GitHub on demand; brief cards keep only short navigation memory
-
-## Development
+## 👩‍💻 Development
 
 ```bash
 npm run dev        # MCP stdio + web UI
 npm run dev:web    # web UI only
+npm run resync     # re-pull repo cards
 npm run typecheck
 ```
+
+## 📄 License
+
+MIT © [Dente22](https://github.com/Dente22)
+
+<div align="center">
+<br/>
+<sub>Built to stop reinventing the wheel. 🛞</sub>
+</div>
