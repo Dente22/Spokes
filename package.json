@@ -1,6 +1,6 @@
 {
   "name": "spokes",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Local MCP memory of your GitHub repos — a cheat sheet so Cursor reuses your code instead of reinventing the wheel.",
   "type": "module",
   "main": "dist/index.js",

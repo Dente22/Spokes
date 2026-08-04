@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 
 export const APP_NAME = "spokes";
-export const APP_VERSION = "0.2.0";
+export const APP_VERSION = "0.2.1";
 export const DEFAULT_WEB_PORT = 3847;
 
 /**

@@ -1,6 +1,7 @@
-# Spokes v0.2.0
+# Spokes v0.2.1
 
-One-command install for Cursor, then Connect GitHub — no developer OAuth setup, no Visual Studio required on a normal Windows install.
+Fix Windows PowerShell 5.1 parse errors in `install.ps1` caused by UTF-8 em-dashes
+without a BOM (showed up as `вЂ"` and fake errors around `- use Node...`).
 
 ## Install
 
@@ -12,8 +13,19 @@ Or download this release ZIP, extract, and run `install.bat`.
 
 ## What's fixed
 
+- `install.ps1` saved as **UTF-8 with BOM**, fancy dashes replaced with ASCII `-`
+- Safer `npm install` failure message (no fragile here-string bullets)
+
+---
+
+# Spokes v0.2.0
+
+One-command install for Cursor, then Connect GitHub - no developer OAuth setup, no Visual Studio required on a normal Windows install.
+
+## What's fixed
+
 - **Portable Node 22** when system Node is missing or Node 24+ (avoids `better-sqlite3` / `node-gyp` / VS Build Tools failures)
-- **Bundled public GitHub OAuth Client ID** — users only click **Connect GitHub**
+- **Bundled public GitHub OAuth Client ID** - users only click **Connect GitHub**
 - MCP entry uses the absolute Node path + `SPOKES_GITHUB_CLIENT_ID` env
 - Clearer UI copy for the connection flow
 

@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
   Installs Spokes into Cursor: runtime + app files + MCP entry + skill.
@@ -6,7 +6,7 @@
 .DESCRIPTION
   Fixes the common Windows pain points:
   - Node 24+ often fails to install better-sqlite3 without Visual Studio C++ tools.
-    The installer prefers Node 20–22 and, if needed, downloads a portable Node 22 runtime.
+    The installer prefers Node 20-22 and, if needed, downloads a portable Node 22 runtime.
   - Bundles the public GitHub OAuth Client ID so users only click "Connect GitHub".
 
 .EXAMPLE
@@ -116,7 +116,7 @@ function Ensure-NodeRuntime {
   if ($systemNode) {
     $major = Get-NodeMajorFromExe $systemNode.Source
     # better-sqlite3 frequently lacks prebuilds for Node 24+ on Windows and then
-    # requires Visual Studio C++ Build Tools. Prefer 20–22.
+    # requires Visual Studio C++ Build Tools. Prefer 20-22.
     if ($null -ne $major -and $major -ge 20 -and $major -lt 24) {
       $script:NodeExe = $systemNode.Source
       $npm = Get-Command npm -ErrorAction SilentlyContinue
@@ -129,11 +129,11 @@ function Ensure-NodeRuntime {
       return
     }
     if ($null -ne $major) {
-      Write-Warn "System Node v$major detected — may fail building better-sqlite3 on Windows."
+      Write-Warn "System Node v$major detected - may fail building better-sqlite3 on Windows."
       Write-Warn "Downloading portable Node $PortableNodeVersion instead (no Visual Studio needed)."
     }
   } else {
-    Write-Warn "Node.js not found on PATH — downloading portable Node $PortableNodeVersion."
+    Write-Warn "Node.js not found on PATH - downloading portable Node $PortableNodeVersion."
   }
 
   $root = Install-PortableNode22
@@ -210,7 +210,7 @@ function Ensure-AppFiles([string]$Dir) {
     return
   }
 
-  Write-Warn "git not found — downloading ZIP from GitHub"
+  Write-Warn "git not found - downloading ZIP from GitHub"
   $zipUrl = "https://github.com/Dente22/Spokes/archive/refs/heads/$Branch.zip"
   $tmpZip = Join-Path $env:TEMP "spokes-$Branch.zip"
   $tmpExtract = Join-Path $env:TEMP "spokes-extract-$Branch"
@@ -247,17 +247,10 @@ function Install-Dependencies([string]$Dir) {
   try {
     & $script:NpmCmd install --no-fund --no-audit
     if ($LASTEXITCODE -ne 0) {
-      throw @"
-npm install failed (exit $LASTEXITCODE).
-
-Spokes needs a native SQLite module (better-sqlite3). On Windows this usually means:
-  - use Node 20/22 (this installer tries to do that automatically), or
-  - install Visual Studio Build Tools with the C++ workload.
-
-Then re-run the installer.
-"@
+      throw ("npm install failed (exit $LASTEXITCODE). Spokes needs better-sqlite3. On Windows use Node 20/22 (installer tries this automatically) or install Visual Studio Build Tools with the C++ workload, then re-run the installer.")
     }
-    Write-Ok "Dependencies installed with $(& $script:NodeExe -v)"
+    $nodeVer = & $script:NodeExe -v
+    Write-Ok "Dependencies installed with $nodeVer"
   } finally {
     Pop-Location
   }
@@ -323,7 +316,7 @@ function Merge-McpConfig([string]$Dir) {
       }
     }
   } else {
-    Write-Warn "tsx not found under node_modules — falling back to npx"
+    Write-Warn "tsx not found under node_modules - falling back to npx"
     $entry = [ordered]@{
       command = $nodePosix
       args    = @(($script:NpmCmd -replace "\\", "/"), "exec", "--", "tsx", $entryPoint)
@@ -356,7 +349,7 @@ function Merge-McpConfig([string]$Dir) {
       } catch {
         $backup = "$mcpPath.bak-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
         Copy-Item $mcpPath $backup
-        Write-Warn "Could not parse mcp.json — backed up to $backup and recreating"
+        Write-Warn "Could not parse mcp.json - backed up to $backup and recreating"
         $servers = [ordered]@{}
         $extra = [ordered]@{}
       }
@@ -376,14 +369,14 @@ function Merge-McpConfig([string]$Dir) {
   $utf8 = New-Object System.Text.UTF8Encoding $false
   [System.IO.File]::WriteAllText($mcpPath, $json, $utf8)
   Write-Ok "Wrote $mcpPath"
-  Write-Ok "Bundled GitHub OAuth Client ID (Connect GitHub only — no developer setup)"
+  Write-Ok "Bundled GitHub OAuth Client ID (Connect GitHub only - no developer setup)"
 }
 
 function Install-Skill([string]$Dir) {
   Write-Step "Installing Cursor skill"
   $src = Join-Path $Dir "skill\SKILL.md"
   if (-not (Test-Path $src)) {
-    Write-Warn "skill/SKILL.md not found — skipped"
+    Write-Warn "skill/SKILL.md not found - skipped"
     return
   }
   $destDir = Join-Path $env:USERPROFILE ".cursor\skills\spokes"
