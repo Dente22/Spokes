@@ -3,8 +3,15 @@ import os from "node:os";
 import path from "node:path";
 
 export const APP_NAME = "spokes";
-export const APP_VERSION = "0.1.0";
+export const APP_VERSION = "0.2.0";
 export const DEFAULT_WEB_PORT = 3847;
+
+/**
+ * Public GitHub OAuth App Client ID for the official Spokes distribution.
+ * Device Flow only — never ship a client secret with the local app.
+ * Override with SPOKES_GITHUB_CLIENT_ID if you fork and use your own OAuth App.
+ */
+export const DEFAULT_GITHUB_CLIENT_ID = "Ov23liNwS6P8EQ3hxViL";
 
 export function getDataDir(): string {
   const override = process.env.SPOKES_DATA_DIR;

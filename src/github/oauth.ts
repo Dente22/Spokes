@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { DEFAULT_GITHUB_CLIENT_ID } from "../config.js";
 import { getSetting, setGithubToken, setSetting } from "../db/index.js";
 import { GithubClient } from "./client.js";
 
@@ -20,7 +21,13 @@ export interface DeviceLogin {
 const sessions = new Map<string, DeviceSession>();
 
 export function getGithubClientId(): string | null {
-  return process.env.SPOKES_GITHUB_CLIENT_ID?.trim() || getSetting("github_client_id");
+  const fromEnv = process.env.SPOKES_GITHUB_CLIENT_ID?.trim();
+  if (fromEnv) return fromEnv;
+  const fromDb = getSetting("github_client_id")?.trim();
+  if (fromDb) return fromDb;
+  // Official distribution ships a public Device-Flow Client ID so end users
+  // only click "Connect GitHub" — no developer OAuth setup required.
+  return DEFAULT_GITHUB_CLIENT_ID;
 }
 
 export function setGithubClientId(clientId: string): void {

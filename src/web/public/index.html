@@ -54,14 +54,14 @@
               <span class="badge" id="github-badge">not connected</span>
             </div>
             <p class="hint">
-              Sign in to GitHub and allow Spokes to read your repositories. You never need to paste
-              an access token.
+              Click <strong>Connect GitHub</strong>, approve Spokes in the browser, and your
+              repositories will sync. No tokens or OAuth developer setup required.
             </p>
 
             <div id="oauth-setup" class="stack setup" hidden>
               <p class="meta">
-                First-time developer setup: enter the public Client ID of the Spokes GitHub OAuth
-                App (Device Flow must be enabled).
+                Advanced / fork only: paste a custom public OAuth App Client ID (Device Flow
+                enabled). Official Spokes builds already ship a Client ID.
               </p>
               <input id="client-id" type="text" placeholder="OAuth App Client ID" autocomplete="off" />
               <button id="save-client-id" type="button" class="secondary">Save Client ID</button>

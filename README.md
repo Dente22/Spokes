@@ -54,24 +54,33 @@ project. If nothing fits, it codes as usual.
 > Cursor has no public API to auto-register an MCP from an `.exe`, so Spokes ships an
 > installer that writes the config for you and copies the skill.
 
-### Option A — one command
+### One command (recommended)
 
 ```powershell
 irm https://raw.githubusercontent.com/Dente22/Spokes/main/scripts/install.ps1 | iex
 ```
 
-### Option B — double-click
+Then:
 
-1. Download or clone this repo
+1. **Fully restart Cursor**
+2. Open **[http://127.0.0.1:3847](http://127.0.0.1:3847)** → **Connect GitHub**
+3. Approve Spokes in the browser — done
+
+No OAuth developer setup. No Personal Access Token. No Visual Studio Build Tools on a normal install.
+
+### Double-click
+
+1. Download the latest release ZIP (or clone this repo)
 2. Run **`install.bat`**
-3. Fully restart Cursor
-4. Open **[http://127.0.0.1:3847](http://127.0.0.1:3847)** → **Connect GitHub**
+3. Restart Cursor → Connect GitHub
 
 The installer will:
 
-- 📦 place Spokes in `%LOCALAPPDATA%\Spokes` (or reuse the folder you cloned)
+- 📦 place Spokes in `%LOCALAPPDATA%\Spokes`
+- 🟢 use a **portable Node 22** runtime when system Node is missing or too new (24+) for `better-sqlite3`
 - ⬇️ run `npm install`
-- 🧩 merge a `"spokes"` entry into `%USERPROFILE%\.cursor\mcp.json` (your other MCPs are kept)
+- 🧩 merge a `"spokes"` entry into `%USERPROFILE%\.cursor\mcp.json` (other MCPs kept)
+- 🔑 inject the public GitHub OAuth Client ID (`SPOKES_GITHUB_CLIENT_ID`)
 - 🎯 copy the skill to `%USERPROFILE%\.cursor\skills\spokes\`
 
 Uninstall anytime with **`uninstall.bat`** (or `scripts\uninstall.ps1 -RemoveFiles`).
@@ -131,36 +140,37 @@ node with source repo/file/lines, target file/lines, explanation, and the raw ev
 
 ## ⚙️ Requirements
 
-- Windows + **Node.js 20+**
+- Windows
 - **Cursor** with MCP enabled
-- A **GitHub account** (OAuth Device Flow — no PAT needed for day-to-day use)
+- A **GitHub account**
+- Node.js is **optional** — the installer can download a portable Node 22 runtime
 
 ## 🔧 Manual install
 
 ```bash
 git clone https://github.com/Dente22/Spokes.git
 cd Spokes
+# Prefer Node 20 or 22 on Windows
 npm install
 ```
 
-Then merge `mcp.json.example` into `~/.cursor/mcp.json` (adjust `cwd`/paths to your install
-folder) and copy `skill/SKILL.md` to `~/.cursor/skills/spokes/`. Restart Cursor, open the
-UI, and connect GitHub.
+Then merge `mcp.json.example` into `~/.cursor/mcp.json` (adjust paths) and copy
+`skill/SKILL.md` to `~/.cursor/skills/spokes/`. Restart Cursor, open the UI, and
+connect GitHub.
 
 <details>
-<summary><b>GitHub OAuth App setup (for distribution)</b></summary>
+<summary><b>Custom OAuth App (forks / advanced)</b></summary>
 
 <br/>
 
-Spokes uses GitHub's Device Flow. To distribute your own build, register a GitHub OAuth
-App, enable **Device Flow**, and bundle its public Client ID:
+Official Spokes builds already ship a public Device-Flow Client ID. If you fork the
+project, register your own GitHub OAuth App, enable **Device Flow**, and set:
 
 ```powershell
 $env:SPOKES_GITHUB_CLIENT_ID = "your_client_id"
 ```
 
-For local development the Client ID can also be entered once in the web UI. An OAuth
-Client ID is public — **never** embed a client secret in this local application.
+An OAuth Client ID is public — **never** embed a client secret in this local application.
 
 </details>
 

@@ -1,15 +1,13 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  Installs Spokes into Cursor: app files + MCP entry + global skill.
+  Installs Spokes into Cursor: runtime + app files + MCP entry + skill.
 
 .DESCRIPTION
-  - Ensures Node.js 20+
-  - Installs Spokes under %LOCALAPPDATA%\Spokes (or uses -InstallDir / current repo)
-  - Runs npm install
-  - Merges "spokes" into %USERPROFILE%\.cursor\mcp.json (keeps other MCP servers)
-  - Copies skill to %USERPROFILE%\.cursor\skills\spokes\
-  - Cursor has no public "register MCP" API - writing mcp.json is the supported way.
+  Fixes the common Windows pain points:
+  - Node 24+ often fails to install better-sqlite3 without Visual Studio C++ tools.
+    The installer prefers Node 20–22 and, if needed, downloads a portable Node 22 runtime.
+  - Bundles the public GitHub OAuth Client ID so users only click "Connect GitHub".
 
 .EXAMPLE
   .\scripts\install.ps1
@@ -23,11 +21,17 @@ param(
   [string]$InstallDir = "",
   [string]$RepoUrl = "https://github.com/Dente22/Spokes.git",
   [string]$Branch = "main",
+  [string]$GithubClientId = "Ov23liNwS6P8EQ3hxViL",
+  [string]$PortableNodeVersion = "22.18.0",
   [switch]$SkipNpm,
   [switch]$NoOpen
 )
 
 $ErrorActionPreference = "Stop"
+
+# Resolved by Ensure-NodeRuntime and used for npm + mcp.json
+$script:NodeExe = $null
+$script:NpmCmd = $null
 
 function Write-Step([string]$Message) {
   Write-Host ""
@@ -53,24 +57,89 @@ function Test-IsSpokesRepo([string]$Path) {
   }
 }
 
-function Get-NodeMajor {
-  $node = Get-Command node -ErrorAction SilentlyContinue
-  if (-not $node) { return $null }
-  $ver = (& node -v) -replace "^v", ""
+function Get-NodeMajorFromExe([string]$Exe) {
+  if (-not (Test-Path $Exe)) { return $null }
+  $ver = (& $Exe -v) -replace "^v", ""
   if ($ver -match "^(\d+)") { return [int]$Matches[1] }
   return $null
 }
 
-function Ensure-Node {
-  Write-Step "Checking Node.js"
-  $major = Get-NodeMajor
-  if ($null -eq $major) {
-    throw "Node.js is not installed (or not on PATH). Install Node.js 20+ from https://nodejs.org and re-run this installer."
+function Get-PortableNodeRoot {
+  return Join-Path $env:LOCALAPPDATA "SpokesRuntime\node-v$PortableNodeVersion-win-x64"
+}
+
+function Install-PortableNode22 {
+  Write-Step "Installing portable Node.js $PortableNodeVersion (recommended for Windows)"
+  $root = Get-PortableNodeRoot
+  $nodeExe = Join-Path $root "node.exe"
+  if (Test-Path $nodeExe) {
+    Write-Ok "Already present: $nodeExe"
+    return $root
   }
-  if ($major -lt 20) {
-    throw "Node.js $major found - Spokes needs Node.js 20+. Upgrade from https://nodejs.org"
+
+  $zipName = "node-v$PortableNodeVersion-win-x64.zip"
+  $zipUrl = "https://nodejs.org/dist/v$PortableNodeVersion/$zipName"
+  $tmpZip = Join-Path $env:TEMP $zipName
+  $tmpExtract = Join-Path $env:TEMP "spokes-node-extract"
+
+  Write-Ok "Downloading $zipUrl"
+  Invoke-WebRequest -Uri $zipUrl -OutFile $tmpZip -UseBasicParsing
+
+  if (Test-Path $tmpExtract) { Remove-Item -Recurse -Force $tmpExtract }
+  Expand-Archive -Path $tmpZip -DestinationPath $tmpExtract -Force
+  $inner = Get-ChildItem $tmpExtract | Select-Object -First 1
+  if (-not $inner) { throw "Failed to extract portable Node.js" }
+
+  $parent = Split-Path -Parent $root
+  New-Item -ItemType Directory -Force -Path $parent | Out-Null
+  if (Test-Path $root) { Remove-Item -Recurse -Force $root }
+  Move-Item $inner.FullName $root
+
+  Remove-Item -Force $tmpZip -ErrorAction SilentlyContinue
+  Remove-Item -Recurse -Force $tmpExtract -ErrorAction SilentlyContinue
+  Write-Ok "Portable Node ready: $root"
+  return $root
+}
+
+function Ensure-NodeRuntime {
+  Write-Step "Checking Node.js runtime"
+
+  $portableExe = Join-Path (Get-PortableNodeRoot) "node.exe"
+  if (Test-Path $portableExe) {
+    $script:NodeExe = $portableExe
+    $script:NpmCmd = Join-Path (Get-PortableNodeRoot) "npm.cmd"
+    Write-Ok "Using portable Node $(& $script:NodeExe -v)"
+    return
   }
-  Write-Ok "Node.js $(& node -v) OK"
+
+  $systemNode = Get-Command node -ErrorAction SilentlyContinue
+  if ($systemNode) {
+    $major = Get-NodeMajorFromExe $systemNode.Source
+    # better-sqlite3 frequently lacks prebuilds for Node 24+ on Windows and then
+    # requires Visual Studio C++ Build Tools. Prefer 20–22.
+    if ($null -ne $major -and $major -ge 20 -and $major -lt 24) {
+      $script:NodeExe = $systemNode.Source
+      $npm = Get-Command npm -ErrorAction SilentlyContinue
+      if ($npm) {
+        $script:NpmCmd = $npm.Source
+      } else {
+        $script:NpmCmd = Join-Path (Split-Path $script:NodeExe) "npm.cmd"
+      }
+      Write-Ok "Using system Node $(& $script:NodeExe -v)"
+      return
+    }
+    if ($null -ne $major) {
+      Write-Warn "System Node v$major detected — may fail building better-sqlite3 on Windows."
+      Write-Warn "Downloading portable Node $PortableNodeVersion instead (no Visual Studio needed)."
+    }
+  } else {
+    Write-Warn "Node.js not found on PATH — downloading portable Node $PortableNodeVersion."
+  }
+
+  $root = Install-PortableNode22
+  $script:NodeExe = Join-Path $root "node.exe"
+  $script:NpmCmd = Join-Path $root "npm.cmd"
+  Write-Ok "Using portable Node $(& $script:NodeExe -v)"
 }
 
 function Resolve-InstallDir {
@@ -130,16 +199,18 @@ function Ensure-AppFiles([string]$Dir) {
       $parent = Split-Path -Parent $Dir
       New-Item -ItemType Directory -Force -Path $parent | Out-Null
       if ((Get-ChildItem -Force $Dir -ErrorAction SilentlyContinue | Measure-Object).Count -gt 0) {
-        throw "Install directory is not empty and is not a Spokes repo: $Dir"
+        # Reinstall over a previous broken install directory.
+        Remove-Item -Force -Recurse $Dir
+        New-Item -ItemType Directory -Force -Path $Dir | Out-Null
       }
-      Remove-Item -Force -Recurse $Dir
+      Remove-Item -Force -Recurse $Dir -ErrorAction SilentlyContinue
       git clone --branch $Branch --depth 1 $RepoUrl $Dir
       Write-Ok "Cloned $RepoUrl -> $Dir"
     }
     return
   }
 
-  Write-Warn "git not found - downloading ZIP from GitHub"
+  Write-Warn "git not found — downloading ZIP from GitHub"
   $zipUrl = "https://github.com/Dente22/Spokes/archive/refs/heads/$Branch.zip"
   $tmpZip = Join-Path $env:TEMP "spokes-$Branch.zip"
   $tmpExtract = Join-Path $env:TEMP "spokes-extract-$Branch"
@@ -161,11 +232,32 @@ function Install-Dependencies([string]$Dir) {
     return
   }
   Write-Step "npm install"
+  if (-not $script:NpmCmd -or -not (Test-Path $script:NpmCmd)) {
+    throw "npm not found next to Node runtime ($script:NodeExe)"
+  }
+
+  # Clean a previously half-failed native build.
+  $nm = Join-Path $Dir "node_modules"
+  if (Test-Path $nm) {
+    Write-Ok "Cleaning previous node_modules"
+    Remove-Item -Recurse -Force $nm -ErrorAction SilentlyContinue
+  }
+
   Push-Location $Dir
   try {
-    npm install --no-fund --no-audit
-    if ($LASTEXITCODE -ne 0) { throw "npm install failed (exit $LASTEXITCODE)" }
-    Write-Ok "Dependencies installed"
+    & $script:NpmCmd install --no-fund --no-audit
+    if ($LASTEXITCODE -ne 0) {
+      throw @"
+npm install failed (exit $LASTEXITCODE).
+
+Spokes needs a native SQLite module (better-sqlite3). On Windows this usually means:
+  - use Node 20/22 (this installer tries to do that automatically), or
+  - install Visual Studio Build Tools with the C++ workload.
+
+Then re-run the installer.
+"@
+    }
+    Write-Ok "Dependencies installed with $(& $script:NodeExe -v)"
   } finally {
     Pop-Location
   }
@@ -217,21 +309,28 @@ function Merge-McpConfig([string]$Dir) {
 
   # Cursor does not reliably apply "cwd", so every path must be absolute.
   $dirPosix = ($Dir -replace "\\", "/")
+  $nodePosix = ($script:NodeExe -replace "\\", "/")
   $entryPoint = "$dirPosix/src/index.ts"
 
   $tsxCli = Get-TsxCli $Dir
   if ($tsxCli) {
     $entry = [ordered]@{
-      command = "node"
+      command = $nodePosix
       args    = @(($tsxCli -replace "\\", "/"), $entryPoint)
       cwd     = $dirPosix
+      env     = [ordered]@{
+        SPOKES_GITHUB_CLIENT_ID = $GithubClientId
+      }
     }
   } else {
-    Write-Warn "tsx not found under node_modules - falling back to npx"
+    Write-Warn "tsx not found under node_modules — falling back to npx"
     $entry = [ordered]@{
-      command = "npx"
-      args    = @("tsx", $entryPoint)
+      command = $nodePosix
+      args    = @(($script:NpmCmd -replace "\\", "/"), "exec", "--", "tsx", $entryPoint)
       cwd     = $dirPosix
+      env     = [ordered]@{
+        SPOKES_GITHUB_CLIENT_ID = $GithubClientId
+      }
     }
   }
 
@@ -257,7 +356,7 @@ function Merge-McpConfig([string]$Dir) {
       } catch {
         $backup = "$mcpPath.bak-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
         Copy-Item $mcpPath $backup
-        Write-Warn "Could not parse mcp.json - backed up to $backup and recreating"
+        Write-Warn "Could not parse mcp.json — backed up to $backup and recreating"
         $servers = [ordered]@{}
         $extra = [ordered]@{}
       }
@@ -277,13 +376,14 @@ function Merge-McpConfig([string]$Dir) {
   $utf8 = New-Object System.Text.UTF8Encoding $false
   [System.IO.File]::WriteAllText($mcpPath, $json, $utf8)
   Write-Ok "Wrote $mcpPath"
+  Write-Ok "Bundled GitHub OAuth Client ID (Connect GitHub only — no developer setup)"
 }
 
 function Install-Skill([string]$Dir) {
   Write-Step "Installing Cursor skill"
   $src = Join-Path $Dir "skill\SKILL.md"
   if (-not (Test-Path $src)) {
-    Write-Warn "skill/SKILL.md not found - skipped"
+    Write-Warn "skill/SKILL.md not found — skipped"
     return
   }
   $destDir = Join-Path $env:USERPROFILE ".cursor\skills\spokes"
@@ -302,6 +402,7 @@ function Show-Done([string]$Dir) {
   Write-Host "  3. Open http://127.0.0.1:3847 and click Connect GitHub."
   Write-Host ""
   Write-Host "Install path: $Dir"
+  Write-Host "Node runtime: $script:NodeExe"
   Write-Host "Uninstall:    $Dir\scripts\uninstall.ps1"
   Write-Host ""
 
@@ -311,7 +412,7 @@ function Show-Done([string]$Dir) {
 }
 
 Write-Host "Spokes installer for Cursor" -ForegroundColor White
-Ensure-Node
+Ensure-NodeRuntime
 $dir = Resolve-InstallDir
 Ensure-AppFiles $dir
 Install-Dependencies $dir

@@ -1,12 +1,15 @@
 {
   "mcpServers": {
     "spokes": {
-      "command": "node",
+      "command": "C:/Users/YOU/AppData/Local/SpokesRuntime/node-v22.18.0-win-x64/node.exe",
       "args": [
         "C:/Users/YOU/AppData/Local/Spokes/node_modules/tsx/dist/cli.mjs",
         "C:/Users/YOU/AppData/Local/Spokes/src/index.ts"
       ],
-      "cwd": "C:/Users/YOU/AppData/Local/Spokes"
+      "cwd": "C:/Users/YOU/AppData/Local/Spokes",
+      "env": {
+        "SPOKES_GITHUB_CLIENT_ID": "Ov23liNwS6P8EQ3hxViL"
+      }
     }
   }
 }

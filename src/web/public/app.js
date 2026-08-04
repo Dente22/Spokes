@@ -75,8 +75,8 @@ async function refreshStatus() {
   el("github-meta").textContent = s.github_connected
     ? `Connected as @${s.github_login}.`
     : s.oauth_configured
-      ? "Connect your GitHub account to continue."
-      : "Spokes OAuth App is not configured yet.";
+      ? "Ready — click Connect GitHub to authorize repository access."
+      : "OAuth Client ID missing. Official builds should not hit this state.";
   el("oauth-setup").hidden = s.oauth_configured;
   el("connect-github").hidden = s.github_connected;
   el("disconnect-github").hidden = !s.github_connected;
