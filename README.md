@@ -142,6 +142,8 @@ Then:
 
 No OAuth developer setup. No Personal Access Token.
 
+> **Directory / Open Plugins:** the repo-root [`.mcp.json`](.mcp.json) is the machine-readable MCP manifest (used by [cursor.directory](https://cursor.directory) auto-detect). Day-to-day installs still use the one-liner above — it writes absolute paths into `~/.cursor/mcp.json` (required on Windows).
+
 ### Double-click / release ZIP
 
 1. Download the latest release: [Releases](https://github.com/Dente22/Spokes/releases)

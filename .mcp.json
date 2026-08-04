@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "spokes": {
+      "command": "node",
+      "args": [
+        "node_modules/tsx/dist/cli.mjs",
+        "src/index.ts"
+      ],
+      "env": {
+        "SPOKES_GITHUB_CLIENT_ID": "Ov23liNwS6P8EQ3hxViL"
+      }
+    }
+  }
+}
