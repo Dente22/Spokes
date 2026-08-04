@@ -1,33 +1,39 @@
 <div align="center">
 
-<img src="assets/banner.png" alt="Spokes — reuse your own code" width="100%" />
+<img src="assets/logo.svg" alt="Spokes logo" width="96" height="96" />
 
-<h1>Spokes</h1>
+# Spokes
 
-<b>Local MCP memory of your GitHub repositories for Cursor.</b><br/>
-<sub>Your agent reuses code you already wrote instead of reinventing the wheel.</sub>
+**Local MCP memory of your GitHub repositories for Cursor.**
 
-<br/><br/>
+Your agent reuses code you already wrote instead of reinventing the wheel.
+
+<br/>
 
 <a href="#-quick-start"><img src="https://img.shields.io/badge/Quick%20Start-3DB8A8?style=for-the-badge&logoColor=white" alt="Quick Start" /></a>
 &nbsp;
-<a href="#-how-it-works"><img src="https://img.shields.io/badge/How%20it%20works-152024?style=for-the-badge" alt="How it works" /></a>
+<a href="#-prerequisites"><img src="https://img.shields.io/badge/Prerequisites-152024?style=for-the-badge" alt="Prerequisites" /></a>
 &nbsp;
 <a href="#-mcp-tools"><img src="https://img.shields.io/badge/MCP%20Tools-152024?style=for-the-badge" alt="MCP Tools" /></a>
 
 <br/>
 
 ![Platform](https://img.shields.io/badge/platform-Windows-0B1214?style=flat-square)
-![Node](https://img.shields.io/badge/node-%E2%89%A520-3DB8A8?style=flat-square)
+![Node](https://img.shields.io/badge/node-20%2F22%20recommended-3DB8A8?style=flat-square)
 ![Runtime](https://img.shields.io/badge/MCP-Cursor-2A9D8F?style=flat-square)
 ![Auth](https://img.shields.io/badge/auth-GitHub%20OAuth-152024?style=flat-square)
+![Release](https://img.shields.io/github/v/release/Dente22/Spokes?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-0B1214?style=flat-square)
+
+<br/>
+
+<img src="assets/banner.png" alt="Spokes — reuse your own code" width="100%" />
 
 </div>
 
 ---
 
-## 💡 Why Spokes
+## Why Spokes
 
 AI agents love to reinvent things you already built. You have working auth, a music
 catalog, a UI kit, a bot — scattered across your GitHub repos — but the agent writes it
@@ -40,16 +46,84 @@ project. If nothing fits, it codes as usual.
 > Think of each of your repos as a spoke. Spokes brings the right ones into the hub — your
 > active project.
 
-## ✨ Features
+## Features
 
-- 🧠 **Repo memory cards** — short summary, tags, tree overview, and entry points per repo
-- 🔍 **On-demand code access** — files & trees fetched from GitHub only when needed (no giant index dump)
-- 🧾 **Reuse journal** — every search and every piece taken is logged: what, from where, and why
-- 🌊 **Live Reuse flow UI** — a real-time diagram of `task → repo → code taken → logic → result`
-- 🔒 **Local-first** — runs on your machine; token stays in local SQLite
-- 🔑 **GitHub OAuth (Device Flow)** — no personal access token juggling for everyday use
+- **Repo memory cards** — short summary, tags, tree overview, and entry points per repo
+- **On-demand code access** — files & trees fetched from GitHub only when needed
+- **Reuse journal** — every search and every piece taken is logged
+- **Live Reuse flow UI** — real-time diagram of `task → repo → code → logic → result`
+- **Local-first** — runs on your machine; token stays in local SQLite
+- **GitHub OAuth (Device Flow)** — connect once, no Personal Access Token juggling
 
-## 🚀 Quick Start
+---
+
+## Prerequisites
+
+You need these before (or during) install:
+
+| Requirement | Required? | Notes |
+|---|---|---|
+| **Windows 10/11** | Yes | Installer is PowerShell / `.bat` based |
+| **Cursor** | Yes | MCP must be enabled |
+| **GitHub account** | Yes | Used for Connect GitHub (Device Flow) |
+| **Git** | Recommended | Faster installs; ZIP fallback exists |
+| **Node.js 20 or 22** | Optional | Installer can download a portable Node **22** for you |
+
+### Do I need to install Node.js myself?
+
+**Usually no.** The one-command installer detects your environment and, if Node is missing
+or too new (Node 24+ often breaks native `better-sqlite3` on Windows without Visual Studio),
+it downloads a **portable Node 22** into `%LOCALAPPDATA%\SpokesRuntime\`.
+
+Install Node yourself only if you prefer a system-wide runtime or are doing manual development.
+
+#### Option A — install Node 22 LTS (recommended if you want system Node)
+
+1. Open [https://nodejs.org](https://nodejs.org)
+2. Download the **LTS** build for Windows (prefer **22.x** if available)
+3. Run the installer (leave “Add to PATH” enabled)
+4. Open a **new** PowerShell window and verify:
+
+```powershell
+node -v
+npm -v
+```
+
+You should see something like `v22.x.x`.
+
+> Avoid Node **24+** on Windows for Spokes unless you also install Visual Studio Build Tools
+> with the **Desktop development with C++** workload. Native SQLite modules need prebuilds
+> or a C++ toolchain.
+
+#### Option B — install with winget
+
+```powershell
+winget install OpenJS.NodeJS.LTS --accept-package-agreements --accept-source-agreements
+```
+
+Then open a new terminal and check `node -v`.
+
+#### Option C — let Spokes handle it
+
+Skip Node entirely and run the installer below — it will fetch portable Node 22 when needed.
+
+### Optional: Git
+
+```powershell
+winget install Git.Git --accept-package-agreements --accept-source-agreements
+```
+
+### Optional: fix PowerShell script policy (only if `.ps1` is blocked)
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+
+Or always run the installer via `install.bat` (it uses `-ExecutionPolicy Bypass`).
+
+---
+
+## Quick Start
 
 > Cursor has no public API to auto-register an MCP from an `.exe`, so Spokes ships an
 > installer that writes the config for you and copies the skill.
@@ -62,30 +136,33 @@ irm https://raw.githubusercontent.com/Dente22/Spokes/main/scripts/install.ps1 | 
 
 Then:
 
-1. **Fully restart Cursor**
-2. Open **[http://127.0.0.1:3847](http://127.0.0.1:3847)** → **Connect GitHub**
+1. **Fully restart Cursor** (quit and reopen — required to reload MCP)
+2. Open **[http://127.0.0.1:3847](http://127.0.0.1:3847)** → click **Connect GitHub**
 3. Approve Spokes in the browser — done
 
-No OAuth developer setup. No Personal Access Token. No Visual Studio Build Tools on a normal install.
+No OAuth developer setup. No Personal Access Token.
 
-### Double-click
+### Double-click / release ZIP
 
-1. Download the latest release ZIP (or clone this repo)
-2. Run **`install.bat`**
-3. Restart Cursor → Connect GitHub
+1. Download the latest release: [Releases](https://github.com/Dente22/Spokes/releases)
+2. Extract the ZIP
+3. Run **`install.bat`**
+4. Restart Cursor → Connect GitHub
 
-The installer will:
+### What the installer does
 
-- 📦 place Spokes in `%LOCALAPPDATA%\Spokes`
-- 🟢 use a **portable Node 22** runtime when system Node is missing or too new (24+) for `better-sqlite3`
-- ⬇️ run `npm install`
-- 🧩 merge a `"spokes"` entry into `%USERPROFILE%\.cursor\mcp.json` (other MCPs kept)
-- 🔑 inject the public GitHub OAuth Client ID (`SPOKES_GITHUB_CLIENT_ID`)
-- 🎯 copy the skill to `%USERPROFILE%\.cursor\skills\spokes\`
+- Places Spokes in `%LOCALAPPDATA%\Spokes`
+- Uses portable **Node 22** when system Node is missing or Node 24+
+- Runs `npm install`
+- Merges a `"spokes"` entry into `%USERPROFILE%\.cursor\mcp.json` (other MCPs kept)
+- Injects the public GitHub OAuth Client ID (`SPOKES_GITHUB_CLIENT_ID`)
+- Copies the skill to `%USERPROFILE%\.cursor\skills\spokes\`
 
-Uninstall anytime with **`uninstall.bat`** (or `scripts\uninstall.ps1 -RemoveFiles`).
+Uninstall: **`uninstall.bat`** or `scripts\uninstall.ps1 -RemoveFiles`.
 
-## 🧭 How it works
+---
+
+## How it works
 
 ```
                 ┌──────────────────────────────────────────────┐
@@ -106,25 +183,21 @@ Uninstall anytime with **`uninstall.bat`** (or `scripts\uninstall.ps1 -RemoveFil
 
 1. The skill tells the agent to consult Spokes **before** writing non-trivial code.
 2. `search_repos` finds candidate repos; `list_tree` / `get_file` pull only what's needed.
-3. Each reuse is recorded with `log_step` (source repo/path/lines → target file/lines + why).
-4. The **Reuse flow** tab renders the whole chain live, node by node, with a drill-down
-   drawer showing the exact source snippet fetched from GitHub.
+3. Each reuse is recorded with `log_step`.
+4. The **Reuse flow** tab renders the chain live.
 
-## 🖥️ Web UI
+## Web UI
 
-Open **[http://127.0.0.1:3847](http://127.0.0.1:3847)** (starts automatically with the MCP):
+Open **[http://127.0.0.1:3847](http://127.0.0.1:3847)** (starts with the MCP). The browser tab
+shows the Spokes favicon/logo.
 
 | Tab | What it does |
 |-----|--------------|
 | **Connection** | GitHub login (OAuth Device Flow) and sync settings |
-| **Repositories** | Searchable list of your repos with a per-repo enable toggle |
-| **Reuse flow** | Live `task → repo → code → logic → result` diagram over SSE |
+| **Repositories** | Searchable list of repos with enable toggles |
+| **Reuse flow** | Live `task → repo → code → logic → result` diagram |
 
-The Reuse flow follows the most recently active task, animates the latest node, renders
-every journal action as a sequential node (no chain-length limit), and opens a drawer per
-node with source repo/file/lines, target file/lines, explanation, and the raw event.
-
-## 🧰 MCP tools
+## MCP tools
 
 | Tool | Purpose |
 |------|---------|
@@ -138,25 +211,17 @@ node with source repo/file/lines, target file/lines, explanation, and the raw ev
 | `log_step` | Record a reuse step |
 | `get_task_journal` | Read task steps |
 
-## ⚙️ Requirements
+## Manual install (developers)
 
-- Windows
-- **Cursor** with MCP enabled
-- A **GitHub account**
-- Node.js is **optional** — the installer can download a portable Node 22 runtime
-
-## 🔧 Manual install
-
-```bash
+```powershell
 git clone https://github.com/Dente22/Spokes.git
 cd Spokes
 # Prefer Node 20 or 22 on Windows
 npm install
 ```
 
-Then merge `mcp.json.example` into `~/.cursor/mcp.json` (adjust paths) and copy
-`skill/SKILL.md` to `~/.cursor/skills/spokes/`. Restart Cursor, open the UI, and
-connect GitHub.
+Merge `mcp.json.example` into `~/.cursor/mcp.json` (adjust absolute paths), copy
+`skill/SKILL.md` to `~/.cursor/skills/spokes/`, restart Cursor, open the UI, Connect GitHub.
 
 <details>
 <summary><b>Custom OAuth App (forks / advanced)</b></summary>
@@ -174,46 +239,60 @@ An OAuth Client ID is public — **never** embed a client secret in this local a
 
 </details>
 
-## 🔁 Sync modes
+## Sync modes
 
 - **On start** (default) — refresh when Spokes/Cursor starts
 - **Manual** — only when you click Sync
 - **Hourly** — while the process is running
 
-## 🔐 Privacy
+## Privacy
 
 - Runs only on your machine
 - Token stored locally in SQLite under `~/.spokes`
 - Code is fetched from GitHub on demand; cards keep only short navigation memory
 
-## 🗂️ Data location
+## Data location
 
 All local state lives in `~/.spokes/`:
 
 - `spokes.db` — cards, settings, task journal
 - `cache/` — reserved for future file cache
 
-## 🩺 Troubleshooting
+Portable Node (if installed by Spokes): `%LOCALAPPDATA%\SpokesRuntime\`
 
-**Cursor shows `Cannot find module '...\src\index.ts'` for the spokes MCP.** Cursor does
-not reliably apply the `cwd` field, so the entry script must be an **absolute** path in
-`~/.cursor/mcp.json`:
+## Troubleshooting
 
-```json
-"args": [
-  "C:/path/to/Spokes/node_modules/tsx/dist/cli.mjs",
-  "C:/path/to/Spokes/src/index.ts"
-]
+**`npm install` fails on `better-sqlite3` / `node-gyp` / Visual Studio**
+
+You are probably on Node 24+ without C++ Build Tools. Fix:
+
+1. Re-run the official installer (it switches to portable Node 22), **or**
+2. Install Node 22 LTS from [nodejs.org](https://nodejs.org) and re-run install, **or**
+3. Install [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with **Desktop development with C++**
+
+**PowerShell blocks `install.ps1`**
+
+Use `install.bat`, or:
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 ```
 
-Re-running the installer fixes this automatically.
+**Cursor shows `Cannot find module '...\src\index.ts'`**
 
-**UI reports an unknown endpoint or a non-JSON response.** An older Spokes process is
-serving the port. On Windows two processes can bind the same loopback port, so Spokes
-verifies ownership after binding and retires the older instance on startup. Restart Spokes
-in Cursor (Settings → MCP) and reload the page.
+Cursor does not reliably apply `cwd`. Paths in `mcp.json` must be absolute. Re-run the
+installer to rewrite them.
 
-## 👩‍💻 Development
+**UI shows an old/unknown API response**
+
+An older Spokes process may still be on port 3847. Restart Spokes in Cursor
+(Settings → MCP) and hard-refresh the page.
+
+**Favicon / logo not updating in the browser**
+
+Hard refresh (`Ctrl+F5`) on http://127.0.0.1:3847 after updating Spokes.
+
+## Development
 
 ```bash
 npm run dev        # MCP stdio + web UI
@@ -222,11 +301,13 @@ npm run resync     # re-pull repo cards
 npm run typecheck
 ```
 
-## 📄 License
+## License
 
 MIT © [Dente22](https://github.com/Dente22)
 
 <div align="center">
 <br/>
-<sub>Built to stop reinventing the wheel. 🛞</sub>
+<img src="assets/logo.svg" alt="Spokes" width="40" height="40" />
+<br/>
+<sub>Built to stop reinventing the wheel.</sub>
 </div>
