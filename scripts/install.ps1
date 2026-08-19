@@ -5,8 +5,9 @@
 
 .DESCRIPTION
   Fixes the common Windows pain points:
-  - Node 24+ often fails to install better-sqlite3 without Visual Studio C++ tools.
-    The installer prefers Node 20-22 and, if needed, downloads a portable Node 22 runtime.
+  - Node 24+ is a poor fit; the installer prefers Node 20-22 and can download a portable Node 22.
+  - better-sqlite3 v13 still runs node-gyp even when a prebuild is bundled. The installer
+    uses `npm install --ignore-scripts` and then verifies the prebuild loads (no Visual Studio).
   - Bundles the public GitHub OAuth Client ID so users only click "Connect GitHub".
 
 .EXAMPLE
@@ -245,12 +246,24 @@ function Install-Dependencies([string]$Dir) {
 
   Push-Location $Dir
   try {
-    & $script:NpmCmd install --no-fund --no-audit
+    # Skip node-gyp. better-sqlite3 v13 already includes win32/darwin/linux prebuilds,
+    # but npm still tries `node-gyp rebuild` and fails without Visual Studio.
+    & $script:NpmCmd install --ignore-scripts --no-fund --no-audit
     if ($LASTEXITCODE -ne 0) {
-      throw ("npm install failed (exit $LASTEXITCODE). Spokes needs better-sqlite3. On Windows use Node 20/22 (installer tries this automatically) or install Visual Studio Build Tools with the C++ workload, then re-run the installer.")
+      throw ("npm install failed (exit $LASTEXITCODE). Check your internet connection and re-run the installer.")
     }
+
+    $verify = Join-Path $Dir "scripts\ensure-sqlite.cjs"
+    if (-not (Test-Path $verify)) {
+      throw "Missing $verify - Spokes install is incomplete. Re-clone the repo and run the installer again."
+    }
+    & $script:NodeExe $verify
+    if ($LASTEXITCODE -ne 0) {
+      throw ("better-sqlite3 prebuild failed to load (exit $LASTEXITCODE). Re-run the installer. Visual Studio is not required.")
+    }
+
     $nodeVer = & $script:NodeExe -v
-    Write-Ok "Dependencies installed with $nodeVer"
+    Write-Ok "Dependencies installed with $nodeVer (prebuild, no C++ toolchain)"
   } finally {
     Pop-Location
   }
