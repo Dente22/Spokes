@@ -72,8 +72,8 @@ You need these before (or during) install:
 ### Do I need to install Node.js myself?
 
 **Usually no.** The one-command installer detects your environment and, if Node is missing
-or too new (Node 24+ often breaks native `better-sqlite3` on Windows without Visual Studio),
-it downloads a **portable Node 22** into `%LOCALAPPDATA%\SpokesRuntime\`.
+or too new (Node 24+), it downloads a **portable Node 22** into `%LOCALAPPDATA%\SpokesRuntime\`.
+It also skips the native `node-gyp` rebuild, so typical Windows users do **not** need Visual Studio.
 
 Install Node yourself only if you prefer a system-wide runtime or are doing manual development.
 
@@ -155,7 +155,7 @@ No OAuth developer setup. No Personal Access Token.
 
 - Places Spokes in `%LOCALAPPDATA%\Spokes`
 - Uses portable **Node 22** when system Node is missing or Node 24+
-- Runs `npm install`
+- Runs `npm install --ignore-scripts` and checks the bundled `better-sqlite3` prebuild (no Visual Studio)
 - Merges a `"spokes"` entry into `%USERPROFILE%\.cursor\mcp.json` (other MCPs kept)
 - Injects the public GitHub OAuth Client ID (`SPOKES_GITHUB_CLIENT_ID`)
 - Copies the skill to `%USERPROFILE%\.cursor\skills\spokes\`
@@ -218,8 +218,9 @@ shows the Spokes favicon/logo.
 ```powershell
 git clone https://github.com/Dente22/Spokes.git
 cd Spokes
-# Prefer Node 20 or 22 on Windows
+# Prefer Node 20 or 22 on Windows. `.npmrc` skips node-gyp (bundled sqlite prebuild).
 npm install
+npm run verify:sqlite
 ```
 
 Merge `mcp.json.example` into `~/.cursor/mcp.json` (adjust absolute paths), copy
@@ -266,11 +267,13 @@ Portable Node (if installed by Spokes): `%LOCALAPPDATA%\SpokesRuntime\`
 
 **`npm install` fails on `better-sqlite3` / `node-gyp` / Visual Studio**
 
-You are probably on Node 24+ without C++ Build Tools. Fix:
+This is the usual Windows failure: `better-sqlite3` v13 already ships a prebuild, but npm still runs `node-gyp rebuild` at the end and then asks for Visual Studio. **You do not need Visual Studio.** Fix:
 
-1. Re-run the official installer (it switches to portable Node 22), **or**
-2. Install Node 22 LTS from [nodejs.org](https://nodejs.org) and re-run install, **or**
-3. Install [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with **Desktop development with C++**
+1. Re-run the official installer (it uses `npm install --ignore-scripts` and verifies the prebuild), **or**
+2. From a clone: `npm install --ignore-scripts` then `npm run verify:sqlite`, **or**
+3. If you are on Node 24+, also install Node 22 LTS (or let the installer download portable Node 22)
+
+Only install [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with **Desktop development with C++** if you are compiling native addons yourself.
 
 **PowerShell blocks `install.ps1`**
 

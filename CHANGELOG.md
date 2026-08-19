@@ -1,3 +1,25 @@
+# Spokes v0.2.2
+
+Fix the Windows install that died at the end of `npm install` with `better-sqlite3` /
+`node-gyp` / Visual Studio errors. The sqlite package already includes a prebuild;
+npm was still trying to compile it.
+
+## Install
+
+```powershell
+irm https://raw.githubusercontent.com/Dente22/Spokes/main/scripts/install.ps1 | iex
+```
+
+Or download this release ZIP, extract, and run `install.bat`.
+
+## What's fixed
+
+- Installer runs `npm install --ignore-scripts` and verifies the bundled prebuild
+- Repo `.npmrc` skips native rebuilds so `git clone && npm install` works too
+- README no longer tells typical users to install Visual Studio
+
+---
+
 # Spokes v0.2.1
 
 Fix Windows PowerShell 5.1 parse errors in `install.ps1` caused by UTF-8 em-dashes
