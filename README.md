@@ -24,6 +24,8 @@ Your agent reuses code you already wrote instead of reinventing the wheel.
 ![Auth](https://img.shields.io/badge/auth-GitHub%20OAuth-152024?style=flat-square)
 ![Release](https://img.shields.io/github/v/release/Dente22/Spokes?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-0B1214?style=flat-square)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-dente22-spokes-cc434e32/badge.svg)](https://www.tensorblock.co/mcp/servers/github-dente22-spokes-cc434e32)
+
 
 <br/>
 
